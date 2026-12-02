@@ -27,6 +27,6 @@
     }
   ],
   "browser_specific_settings": {
-    "gecko": { "id": "crazy-download-manager@example.org", "strict_min_version": "121.0" }
+    "gecko": { "id": "crazy-download-manager@mroplus.github.io", "strict_min_version": "121.0" }
   }
 }
