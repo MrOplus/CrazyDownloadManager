@@ -50,32 +50,46 @@ func (a *App) CheckForUpdate() (UpdateInfo, error) {
 	return u, nil
 }
 
-// backgroundChecks runs shortly after startup: the app update check and,
-// at most once a day, updating the app-managed yt-dlp.
+// backgroundChecks runs shortly after startup: the app update check, then
+// an hourly look at whether the app-managed yt-dlp is due its daily update
+// (the app can stay open in the tray for days).
 func (a *App) backgroundChecks(ctx context.Context) {
 	select {
 	case <-ctx.Done():
 		return
 	case <-time.After(15 * time.Second):
 	}
-	s := a.settings.Get()
-	if s.CheckUpdates {
+	if a.settings.Get().CheckUpdates {
 		if u, err := a.CheckForUpdate(); err == nil && u.Available {
 			a.emit("update:available", u)
 		}
 	}
-	if s.AutoUpdateYtDlp && engine.ManagedTool("yt-dlp") != "" {
-		stamp := filepath.Join(engine.ToolDir(), ".yt-dlp-checked")
-		if fi, err := os.Stat(stamp); err == nil && time.Since(fi.ModTime()) < 24*time.Hour {
+	t := time.NewTicker(time.Hour)
+	defer t.Stop()
+	for {
+		a.maybeUpdateYtDlp(ctx)
+		select {
+		case <-ctx.Done():
 			return
+		case <-t.C:
 		}
-		in := a.toolInstaller()
-		in.Progress = nil // quiet: this runs in the background
-		if v, err := in.UpdateManagedYtDlp(ctx); err == nil {
-			_ = os.WriteFile(stamp, nil, 0o644)
-			if v != "" {
-				a.emit("tools:updated", map[string]string{"tool": "yt-dlp", "version": v})
-			}
+	}
+}
+
+func (a *App) maybeUpdateYtDlp(ctx context.Context) {
+	if !a.settings.Get().AutoUpdateYtDlp || engine.ManagedTool("yt-dlp") == "" {
+		return
+	}
+	stamp := filepath.Join(engine.ToolDir(), ".yt-dlp-checked")
+	if fi, err := os.Stat(stamp); err == nil && time.Since(fi.ModTime()) < 24*time.Hour {
+		return
+	}
+	in := a.toolInstaller()
+	in.Progress = nil // quiet: this runs in the background
+	if v, err := in.UpdateManagedYtDlp(ctx); err == nil {
+		_ = os.WriteFile(stamp, nil, 0o644)
+		if v != "" {
+			a.emit("tools:updated", map[string]string{"tool": "yt-dlp", "version": v})
 		}
 	}
 }

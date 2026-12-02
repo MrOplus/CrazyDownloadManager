@@ -165,7 +165,7 @@ export function OptionsDialog({ settings, info: initialInfo, initialTab, onClose
         </>}
 
         {tab === 'media' && <>
-          <p className="muted small">The app can download these for you (checksum-verified, from the official builds) into <code>{info.toolsDir || 'its tools folder'}</code>. A path set here takes priority.</p>
+          <p className="muted small">The app can download these for you (checksum-verified; yt-dlp and deno from their GitHub releases, ffmpeg from yt-dlp's Windows builds or martin-riedl.de on macOS) into <code>{info.toolsDir || 'its tools folder'}</code>. A path set here takes priority.</p>
           <ToolField tool="ffmpeg" label="ffmpeg" found={info.ffmpeg} path={s.ffmpegPath} onPath={v => set('ffmpegPath', v)}
             missing="Not found. Needed for HLS, DASH, MMS, RTMP, RTSP, conversions and merging video+audio from yt-dlp."
             toolsDir={info.toolsDir} onInstalled={refreshInfo} onError={onError} />
