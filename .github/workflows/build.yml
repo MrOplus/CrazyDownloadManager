@@ -133,6 +133,20 @@ jobs:
             dist/*.dmg
           if-no-files-found: error
 
+  # Cheap portability check: the engine must not grow Windows/macOS-only
+  # assumptions. The main package needs WebKit, so only internal/ is built.
+  test-linux:
+    name: Tests (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+      - run: go vet ./internal/...
+      - run: go test ./internal/...
+
   extension:
     name: Browser extension
     needs: version
