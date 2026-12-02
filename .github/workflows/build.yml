@@ -53,7 +53,7 @@ jobs:
             os: windows-latest
             platform: windows/amd64
           - name: macOS (universal)
-            os: macos-latest
+            os: macos-15-intel   # arm64 runners often sit unassigned for 15 min and fail; Intel still builds the universal app
             platform: darwin/universal
     runs-on: ${{ matrix.os }}
     env:
