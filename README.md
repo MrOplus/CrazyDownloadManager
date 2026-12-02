@@ -61,11 +61,20 @@ The builds are not code-signed yet:
 - **macOS**: the first time, right-click the app and choose *Open*. If macOS
   says the app is damaged, run `xattr -dr com.apple.quarantine "/Applications/CrazyDownloadManager.app"`.
 
-Optional tools, detected automatically when they are on your `PATH` or next
-to the app:
+Video sites and streams need a few extra tools. The easiest way to get them is
+**Options → Media → Download**: the app fetches the official builds, checks
+their SHA-256 checksums, and keeps yt-dlp up to date once a day.
 
-- **ffmpeg**, for streams and conversions: `winget install ffmpeg` / `brew install ffmpeg`
-- **yt-dlp**, for video sites: `winget install yt-dlp` / `brew install yt-dlp`
+- **ffmpeg**, for streams, conversions and merging video and audio
+- **yt-dlp**, for YouTube, Vimeo and other video sites
+- **deno** (or node/bun), which yt-dlp needs to get most YouTube formats
+
+Copies you installed yourself (`winget install ffmpeg yt-dlp DenoLand.Deno` /
+`brew install ffmpeg yt-dlp deno`) are found too, and so is a path set in
+Options. The app downloads ffmpeg from
+[yt-dlp/FFmpeg-Builds](https://github.com/yt-dlp/FFmpeg-Builds) on Windows and
+[martin-riedl.de](https://ffmpeg.martin-riedl.de) on macOS. Those are GPL
+builds, which run as separate programs and are not part of this app.
 
 ## Browser extension
 
@@ -173,6 +182,9 @@ Some design choices:
 
 Settings and the download list are stored in `%APPDATA%\CrazyDownloadManager`
 on Windows and `~/Library/Application Support/CrazyDownloadManager` on macOS.
+
+The app checks GitHub for a newer release at startup and shows *Update
+available* in the status bar. Turn that off in *Options → General*.
 
 ## Roadmap
 

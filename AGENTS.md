@@ -35,6 +35,8 @@ internal/engine              Manager (queues, scheduler, limits, persistence, ev
   source_http.go / _ftp.go   Source interface: Probe + ranged Open; HTTP(S)+NTLM+proxy, FTP/FTPS
   stream.go                  ffmpeg (HLS/DASH/MMS/RTMP/RTSP), yt-dlp, conversions
   util.go                    file names, kind detection, FindTool (ffmpeg/yt-dlp lookup)
+  tools.go                   Downloads ffmpeg/yt-dlp/deno into <config dir>/tools (SHA-256 checked),
+                             yt-dlp auto-update, GitHub release check (app_tools.go wires it up)
 internal/storage             FS abstraction: local / UNC / smb:// (go-smb2)
 internal/grabber             Site spider (files mode + mirror mode)
 internal/tray                Tray icon: fyne.io/systray on Windows, native NSStatusItem on macOS
