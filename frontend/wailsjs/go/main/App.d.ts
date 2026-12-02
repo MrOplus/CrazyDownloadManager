@@ -14,6 +14,8 @@ export function BridgeAdd(arg1:bridge.AddRequest):Promise<void>;
 
 export function BridgeConfig():Promise<bridge.Config>;
 
+export function CheckForUpdate():Promise<main.UpdateInfo>;
+
 export function ChooseDirectory(arg1:string):Promise<string>;
 
 export function ChooseFile(arg1:string):Promise<string>;
@@ -29,6 +31,8 @@ export function GrabberAdd(arg1:main.GrabberAddRequest):Promise<number>;
 export function GrabberCancel():Promise<void>;
 
 export function GrabberScan(arg1:grabber.Options):Promise<Array<grabber.Item>>;
+
+export function InstallTool(arg1:string):Promise<string>;
 
 export function ListDownloads():Promise<Array<model.Download>>;
 

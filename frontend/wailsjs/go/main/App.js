@@ -18,6 +18,10 @@ export function BridgeConfig() {
   return window['go']['main']['App']['BridgeConfig']();
 }
 
+export function CheckForUpdate() {
+  return window['go']['main']['App']['CheckForUpdate']();
+}
+
 export function ChooseDirectory(arg1) {
   return window['go']['main']['App']['ChooseDirectory'](arg1);
 }
@@ -48,6 +52,10 @@ export function GrabberCancel() {
 
 export function GrabberScan(arg1) {
   return window['go']['main']['App']['GrabberScan'](arg1);
+}
+
+export function InstallTool(arg1) {
+  return window['go']['main']['App']['InstallTool'](arg1);
 }
 
 export function ListDownloads() {

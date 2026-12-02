@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api, on, errText, type BatchRequest, type BridgeItem, type Download, type Info, type Settings } from './api';
+import { api, on, errText, type BatchRequest, type BridgeItem, type Download, type Info, type Settings, type UpdateInfo } from './api';
+import { BrowserOpenURL } from '../wailsjs/runtime/runtime';
 import * as F from './format';
 import * as I from './icons';
 import { AddUrlDialog, BatchDialog, CompleteDialog, DeleteDialog, DownloadInfoDialog, Toast } from './dialogs';
@@ -38,6 +39,7 @@ export default function App() {
   const [downloads, setDownloads] = useState<Download[]>([]);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [info, setInfo] = useState<Info | null>(null);
+  const [update, setUpdate] = useState<UpdateInfo | null>(null);
   const [queueOn, setQueueOn] = useState<Record<string, boolean>>({});
   const [filter, setFilter] = useState<Filter>({ group: 'all' });
   const [catFilter, setCatFilter] = useState<string | null>(null);
@@ -79,6 +81,8 @@ export default function App() {
       }),
       on<Download>('download:failed', d => notify(`Failed: ${d.fileName || d.url} — ${d.error}`)),
       on<{ queue: { name: string } }>('queue:done', q => notify(`${q.queue.name} finished`)),
+      on<UpdateInfo>('update:available', setUpdate),
+      on<{ tool: string; version: string }>('tools:updated', t => notify(`${t.tool} updated to ${t.version}`)),
     ];
     const t = setInterval(() => api.queueStates().then(setQueueOn), 1000);
     return () => { offs.forEach(o => o()); clearInterval(t); };
@@ -343,6 +347,7 @@ export default function App() {
         {settings && settings.globalSpeedLimit > 0 && <span>Limit {settings.globalSpeedLimit} KB/s</span>}
         <span className="grow" />
         {queues.filter(q => queueOn[q.id]).map(q => <span key={q.id} className="pill">▶ {q.name}</span>)}
+        {update?.available && <button className="pill link" title="Open the release page" onClick={() => BrowserOpenURL(update.url)}>Update available: {update.latest}</button>}
         <span className="muted">v{info?.version}</span>
       </footer>
 
@@ -373,7 +378,7 @@ export default function App() {
       {dialog.kind === 'delete' && <DeleteDialog count={dialog.ids.length} onClose={close} onConfirm={files => { close(); setSelected(new Set()); act(() => api.remove(dialog.ids, files)); }} />}
       {dialog.kind === 'progress' && <ProgressDialog id={dialog.id} downloads={downloads} onClose={close} onError={notify} />}
       {dialog.kind === 'complete' && <CompleteDialog d={dialog.d} onClose={close} onError={notify} />}
-      {dialog.kind === 'options' && settings && info && <OptionsDialog settings={settings} info={info} initialTab={dialog.tab} onClose={close} onSaved={() => { reloadSettings(); close(); }} onError={notify} />}
+      {dialog.kind === 'options' && settings && info && <OptionsDialog settings={settings} info={info} onInfo={setInfo} onUpdate={setUpdate} initialTab={dialog.tab} onClose={close} onSaved={() => { reloadSettings(); close(); }} onError={notify} />}
       {dialog.kind === 'scheduler' && settings && <SchedulerDialog settings={settings} downloads={downloads} queueOn={queueOn} onClose={close} onSaved={reloadSettings} onError={notify} />}
       {dialog.kind === 'grabber' && settings && <GrabberDialog settings={settings} onClose={close} onError={notify} onDone={n => notify(`${n} files added to the queue`)} />}
       {toast && <Toast text={toast} onDone={() => setToast(null)} />}

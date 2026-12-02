@@ -59,7 +59,9 @@ type Settings struct {
 	ShowAddDialog      bool            `json:"showAddDialog"`
 	ShowCompleteDialog bool            `json:"showCompleteDialog"`
 	ClipboardMonitor   bool            `json:"clipboardMonitor"`
-	CloseToTray        bool            `json:"closeToTray"` // closing the window keeps the app running in the tray / menu bar
+	CloseToTray        bool            `json:"closeToTray"`     // closing the window keeps the app running in the tray / menu bar
+	CheckUpdates       bool            `json:"checkUpdates"`    // look for a newer release on GitHub at startup
+	AutoUpdateYtDlp    bool            `json:"autoUpdateYtDlp"` // keep the app-downloaded yt-dlp current
 	BrowserIntercept   bool            `json:"browserIntercept"`
 	InterceptTypes     []string        `json:"interceptTypes"`
 	SkipSites          []string        `json:"skipSites"`
@@ -108,6 +110,8 @@ func Defaults() Settings {
 		ShowCompleteDialog: true,
 		ClipboardMonitor:   false,
 		CloseToTray:        true, // Load unmarshals over Defaults, so old files without the key get this too
+		CheckUpdates:       true,
+		AutoUpdateYtDlp:    true,
 		BrowserIntercept:   true,
 		InterceptTypes:     strings.Fields(`3gp 7z aac ace aif apk arj asf avi bin bz2 deb dmg exe flac flv gz gzip img iso lzh m4a m4v mkv mov mp3 mp4 mpeg mpg msi msu ogg ogv pdf pkg rar rpm sit tar tgz tif tiff wav webm wma wmv xz z zip zst`),
 		Theme:              "system",

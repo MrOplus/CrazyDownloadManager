@@ -195,6 +195,8 @@ export namespace config {
 	    showCompleteDialog: boolean;
 	    clipboardMonitor: boolean;
 	    closeToTray: boolean;
+	    checkUpdates: boolean;
+	    autoUpdateYtDlp: boolean;
 	    browserIntercept: boolean;
 	    interceptTypes: string[];
 	    skipSites: string[];
@@ -226,6 +228,8 @@ export namespace config {
 	        this.showCompleteDialog = source["showCompleteDialog"];
 	        this.clipboardMonitor = source["clipboardMonitor"];
 	        this.closeToTray = source["closeToTray"];
+	        this.checkUpdates = source["checkUpdates"];
+	        this.autoUpdateYtDlp = source["autoUpdateYtDlp"];
 	        this.browserIntercept = source["browserIntercept"];
 	        this.interceptTypes = source["interceptTypes"];
 	        this.skipSites = source["skipSites"];
@@ -368,6 +372,8 @@ export namespace main {
 	    bridgeError: string;
 	    ffmpeg: string;
 	    ytdlp: string;
+	    deno: string;
+	    toolsDir: string;
 	    configDir: string;
 	    os: string;
 	
@@ -382,8 +388,28 @@ export namespace main {
 	        this.bridgeError = source["bridgeError"];
 	        this.ffmpeg = source["ffmpeg"];
 	        this.ytdlp = source["ytdlp"];
+	        this.deno = source["deno"];
+	        this.toolsDir = source["toolsDir"];
 	        this.configDir = source["configDir"];
 	        this.os = source["os"];
+	    }
+	}
+	export class UpdateInfo {
+	    current: string;
+	    latest: string;
+	    available: boolean;
+	    url: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new UpdateInfo(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.current = source["current"];
+	        this.latest = source["latest"];
+	        this.available = source["available"];
+	        this.url = source["url"];
 	    }
 	}
 

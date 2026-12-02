@@ -1,15 +1,27 @@
-import { useState } from 'react';
-import { api, errText, type Info, type Settings } from './api';
+import { useEffect, useState } from 'react';
+import { api, errText, on, type Info, type Settings, type ToolName, type ToolProgress, type UpdateInfo } from './api';
 import { DirInput, Field, Modal } from './dialogs';
 
 const tabs = [
   ['general', 'General'], ['browser', 'Browser'], ['types', 'File types'], ['save', 'Save to'],
-  ['connection', 'Connection'], ['proxy', 'Proxy / Auth'], ['smb', 'Network shares'], ['media', 'Media (ffmpeg)'],
+  ['connection', 'Connection'], ['proxy', 'Proxy / Auth'], ['smb', 'Network shares'], ['media', 'Media'],
 ] as const;
 
-export function OptionsDialog({ settings, info, initialTab, onClose, onSaved, onError }: {
+export function OptionsDialog({ settings, info: initialInfo, initialTab, onClose, onSaved, onError, onInfo, onUpdate }: {
   settings: Settings; info: Info; initialTab?: string; onClose: () => void; onSaved: () => void; onError: (m: string) => void;
+  onInfo?: (i: Info) => void; onUpdate?: (u: UpdateInfo) => void;
 }) {
+  const [info, setInfo] = useState(initialInfo);
+  const [updateMsg, setUpdateMsg] = useState('');
+  const refreshInfo = async () => { const i = await api.info(); setInfo(i); onInfo?.(i); };
+  const checkNow = async () => {
+    setUpdateMsg('Checking…');
+    try {
+      const u = await api.checkForUpdate();
+      onUpdate?.(u);
+      setUpdateMsg(!u.latest ? 'No release has been published yet.' : u.available ? `Version ${u.latest} is available.` : `You have the latest version (${u.current}).`);
+    } catch (e) { setUpdateMsg('Couldn\'t check: ' + errText(e)); }
+  };
   const [s, setS] = useState<Settings>(() => structuredClone(settings));
   const [tab, setTab] = useState(initialTab ?? 'general');
   const [smbTest, setSmbTest] = useState('');
@@ -38,6 +50,8 @@ export function OptionsDialog({ settings, info, initialTab, onClose, onSaved, on
           </Field>
           <label className="check"><input type="checkbox" checked={s.showAddDialog} onChange={e => set('showAddDialog', e.target.checked)} /> Show "Download File Info" dialog for browser downloads</label>
           <label className="check"><input type="checkbox" checked={s.showCompleteDialog} onChange={e => set('showCompleteDialog', e.target.checked)} /> Show "Download complete" dialog</label>
+          <label className="check"><input type="checkbox" checked={s.checkUpdates} onChange={e => set('checkUpdates', e.target.checked)} /> Check for new versions at startup</label>
+          <div className="tool-row"><button onClick={checkNow}>Check for updates now</button>{updateMsg && <span className="small">{updateMsg}</span>}</div>
           <label className="check"><input type="checkbox" checked={s.closeToTray} onChange={e => set('closeToTray', e.target.checked)} /> {info.os === 'darwin'
             ? <>Keep running in the menu bar when the window is closed <span className="muted small">(takes effect after restart; ⌘Q quits)</span></>
             : <>Keep running in the notification area when the window is closed</>}</label>
@@ -151,21 +165,51 @@ export function OptionsDialog({ settings, info, initialTab, onClose, onSaved, on
         </>}
 
         {tab === 'media' && <>
-          <Field label="ffmpeg" hint={info.ffmpeg ? `Found: ${info.ffmpeg}` : 'Not found. Install ffmpeg (winget install ffmpeg / brew install ffmpeg) or point to ffmpeg.exe. Needed for HLS, DASH, MMS, RTMP, RTSP and conversions.'}>
-            <div className="dir-input">
-              <input value={s.ffmpegPath} placeholder="auto-detect" onChange={e => set('ffmpegPath', e.target.value)} />
-              <button onClick={async () => { const f = await api.chooseFile('Locate ffmpeg'); if (f) set('ffmpegPath', f); }}>…</button>
-            </div>
-          </Field>
-          <Field label="yt-dlp (optional)" hint={info.ytdlp ? `Found: ${info.ytdlp}` : 'Not found. Install yt-dlp to download from video pages (YouTube, Vimeo, …).'}>
-            <div className="dir-input">
-              <input value={s.ytDlpPath} placeholder="auto-detect" onChange={e => set('ytDlpPath', e.target.value)} />
-              <button onClick={async () => { const f = await api.chooseFile('Locate yt-dlp'); if (f) set('ytDlpPath', f); }}>…</button>
-            </div>
-          </Field>
+          <p className="muted small">The app can download these for you (checksum-verified, from the official builds) into <code>{info.toolsDir || 'its tools folder'}</code>. A path set here takes priority.</p>
+          <ToolField tool="ffmpeg" label="ffmpeg" found={info.ffmpeg} path={s.ffmpegPath} onPath={v => set('ffmpegPath', v)}
+            missing="Not found. Needed for HLS, DASH, MMS, RTMP, RTSP, conversions and merging video+audio from yt-dlp."
+            toolsDir={info.toolsDir} onInstalled={refreshInfo} onError={onError} />
+          <ToolField tool="yt-dlp" label="yt-dlp" found={info.ytdlp} path={s.ytDlpPath} onPath={v => set('ytDlpPath', v)}
+            missing="Not found. Needed to download from video pages (YouTube, Vimeo, …)."
+            toolsDir={info.toolsDir} onInstalled={refreshInfo} onError={onError} />
+          <ToolField tool="deno" label="JavaScript runtime" found={info.deno}
+            missing="Not found. yt-dlp needs deno, node or bun to get most YouTube formats."
+            toolsDir={info.toolsDir} onInstalled={refreshInfo} onError={onError} />
+          <label className="check"><input type="checkbox" checked={s.autoUpdateYtDlp} onChange={e => set('autoUpdateYtDlp', e.target.checked)} /> Keep the downloaded yt-dlp up to date (checked once a day; sites change often)</label>
           <p className="muted small">Streams are recorded with <code>-c copy</code> (no re-encoding). Stopping a live stream finalises the file so it stays playable. MMS links are tried over MMSH first, then MMST.</p>
         </>}
       </div>
     </Modal>
+  );
+}
+
+function ToolField({ tool, label, found, path, onPath, missing, toolsDir, onInstalled, onError }: {
+  tool: ToolName; label: string; found: string; path?: string; onPath?: (v: string) => void; missing: string;
+  toolsDir: string; onInstalled: () => void; onError: (m: string) => void;
+}) {
+  const [prog, setProg] = useState<ToolProgress | null>(null);
+  useEffect(() => on<ToolProgress>('tools:progress', p => { if (p.tool === tool) setProg(p); }), [tool]);
+  const busy = prog !== null && prog.stage !== 'done' && prog.stage !== 'error';
+  const managed = !!toolsDir && !!found && found.startsWith(toolsDir);
+  const install = async () => {
+    setProg({ tool, stage: 'downloading', done: 0, total: 0 });
+    try { await api.installTool(tool); onInstalled(); }
+    catch (e) { setProg(null); onError(`Couldn't install ${tool}: ${errText(e)}`); }
+  };
+  const mb = (n: number) => (n / 1048576).toFixed(1);
+  return (
+    <Field label={label} hint={busy ? undefined : found ? `Found: ${found}` : missing}>
+      <div className="dir-input">
+        {onPath && <>
+          <input value={path ?? ''} placeholder="auto-detect" onChange={e => onPath(e.target.value)} />
+          <button title={`Locate ${tool}`} onClick={async () => { const f = await api.chooseFile(`Locate ${tool}`); if (f) onPath(f); }}>…</button>
+        </>}
+        <button disabled={busy} onClick={install}>{managed ? 'Update' : found ? 'Download app copy' : 'Download'}</button>
+      </div>
+      {busy && prog && <div className="tool-row">
+        <progress max={prog.total || 1} value={prog.stage === 'downloading' ? prog.done : prog.total || 1} />
+        <span className="small">{prog.stage === 'downloading' ? (prog.total ? `${mb(prog.done)} / ${mb(prog.total)} MB` : `${mb(prog.done)} MB`) : prog.stage === 'verifying' ? 'Verifying checksum…' : 'Installing…'}</span>
+      </div>}
+    </Field>
   );
 }

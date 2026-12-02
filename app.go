@@ -56,6 +56,7 @@ func NewApp() *App {
 		st = config.Fallback()
 	}
 	a.settings = st
+	engine.SetToolDir(toolsDir())
 	mgr, err := engine.NewManager(st, a.emit)
 	if err != nil {
 		a.initErr = err
@@ -100,6 +101,7 @@ func (a *App) startup(ctx context.Context) {
 	a.restartBridge()
 	go a.clipboardLoop(runCtx)
 	a.startTray(runCtx)
+	go a.backgroundChecks(runCtx)
 	close(a.ready)
 }
 
@@ -376,6 +378,8 @@ type Info struct {
 	BridgeErr string `json:"bridgeError"`
 	FFmpeg    string `json:"ffmpeg"`
 	YtDlp     string `json:"ytdlp"`
+	Deno      string `json:"deno"`     // JS runtime yt-dlp needs for YouTube (deno, node or bun)
+	ToolsDir  string `json:"toolsDir"` // where InstallTool puts things
 	ConfigDir string `json:"configDir"`
 	OS        string `json:"os"`
 }
@@ -385,7 +389,7 @@ func (a *App) GetInfo() Info {
 	i := Info{
 		Version: Version, FFmpeg: engine.FindTool(s.FFmpegPath, "ffmpeg"),
 		YtDlp: engine.FindTool(s.YtDlpPath, "yt-dlp"), ConfigDir: config.Dir(),
-		OS: goos(),
+		OS: goos(), Deno: engine.JSRuntimePath(), ToolsDir: engine.ToolDir(),
 	}
 	if a.initErr != nil {
 		i.InitError = a.initErr.Error()

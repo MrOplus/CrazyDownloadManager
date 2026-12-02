@@ -148,13 +148,19 @@ func DetectKind(raw, contentType string) model.Kind {
 	return model.KindFile
 }
 
-// FindTool resolves a configured binary path, or looks the tool up on PATH,
-// next to the executable, and in the usual package-manager folders.
+// FindTool resolves a configured binary path, or looks the tool up in the
+// app's tools folder, on PATH, next to the executable, and in the usual
+// package-manager folders.
 func FindTool(configured, name string) string {
 	if configured != "" {
 		if p, err := exec.LookPath(configured); err == nil {
 			return p
 		}
+	}
+	// A copy the app downloaded itself (Options → Media) comes next: it's
+	// the one the app keeps up to date.
+	if p := ManagedTool(name); p != "" {
+		return p
 	}
 	if p, err := exec.LookPath(name); err == nil {
 		return p

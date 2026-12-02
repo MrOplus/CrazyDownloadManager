@@ -38,6 +38,7 @@ export interface Settings {
   defaultDir: string; maxConnections: number; globalSpeedLimit: number; maxRetries: number;
   retryDelaySec: number; timeoutSec: number; proxy: string; userAgent: string; bridgePort: number;
   bridgeToken: string; showAddDialog: boolean; showCompleteDialog: boolean; clipboardMonitor: boolean; closeToTray: boolean;
+  checkUpdates: boolean; autoUpdateYtDlp: boolean;
   browserIntercept: boolean; interceptTypes: string[]; skipSites: string[]; ffmpegPath: string;
   ytDlpPath: string; antivirusCmd: string; theme: 'system' | 'light' | 'dark';
   categories: Category[]; queues: Queue[]; smb: SMBCredential[];
@@ -59,8 +60,15 @@ export interface GrabProgress { pages: number; found: number; current: string }
 
 export interface Info {
   version: string; initError: string; bridgeError: string; ffmpeg: string; ytdlp: string;
-  configDir: string; os: string;
+  deno: string; toolsDir: string; configDir: string; os: string;
 }
+
+export type ToolName = 'ffmpeg' | 'yt-dlp' | 'deno';
+export interface ToolProgress {
+  tool: ToolName; stage: 'downloading' | 'verifying' | 'installing' | 'done' | 'error';
+  done: number; total: number; error?: string;
+}
+export interface UpdateInfo { current: string; latest: string; available: boolean; url: string }
 
 const g = Go as any;
 
@@ -91,6 +99,8 @@ export const api = {
   chooseDir: (cur: string): Promise<string> => g.ChooseDirectory(cur),
   chooseFile: (title: string): Promise<string> => g.ChooseFile(title),
   testSMB: (dir: string): Promise<void> => g.TestSMB(dir),
+  installTool: (name: ToolName): Promise<string> => g.InstallTool(name),
+  checkForUpdate: (): Promise<UpdateInfo> => g.CheckForUpdate(),
   copy: (s: string): Promise<void> => g.CopyText(s),
   grabScan: (o: GrabOptions): Promise<GrabItem[]> => g.GrabberScan(o),
   grabCancel: (): Promise<void> => g.GrabberCancel(),

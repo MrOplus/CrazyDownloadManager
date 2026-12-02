@@ -44,4 +44,7 @@ func TestCloseToTrayDefaultsOnForOldFiles(t *testing.T) {
 	if !st.s.CloseToTray {
 		t.Error("a settings file without closeToTray should keep the default (true)")
 	}
+	if !st.s.CheckUpdates || !st.s.AutoUpdateYtDlp {
+		t.Error("a settings file without checkUpdates/autoUpdateYtDlp should keep the defaults (true)")
+	}
 }

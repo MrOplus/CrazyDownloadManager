@@ -346,6 +346,13 @@ func runYtDlp(ctx context.Context, ytdlp, ffmpeg string, d model.Download, dir s
 	return final, nil
 }
 
+// JSRuntimePath returns the path of the JavaScript runtime yt-dlp will be
+// given, or "".
+func JSRuntimePath() string {
+	_, p, _ := strings.Cut(jsRuntime(), ":")
+	return p
+}
+
 // jsRuntime returns a --js-runtimes value such as "deno:/path/to/deno" for
 // the first JavaScript runtime found, or "" if none is installed.
 func jsRuntime() string {
