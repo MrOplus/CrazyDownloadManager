@@ -9,9 +9,9 @@ require (
 	github.com/Azure/go-ntlmssp v0.1.1
 	github.com/hirochachacha/go-smb2 v1.1.0
 	github.com/jlaffaye/ftp v0.2.4
-	github.com/wailsapp/wails/v2 v2.17.1
-	golang.org/x/net v0.62.0
-	golang.org/x/sys v0.50.0
+	github.com/wailsapp/wails/v2 v2.17.2
+	golang.org/x/net v0.65.0
+	golang.org/x/sys v0.51.0
 	golang.org/x/time v0.16.0
 )
 
@@ -41,8 +41,8 @@ require (
 	github.com/valyala/bytebufferpool v1.0.0 // indirect
 	github.com/valyala/fasttemplate v1.2.2 // indirect
 	github.com/wailsapp/go-webview2 v1.0.22 // indirect
-	golang.org/x/crypto v0.58.0 // indirect
-	golang.org/x/text v0.43.0 // indirect
+	golang.org/x/crypto v0.61.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
 )
 
 // replace github.com/wailsapp/wails/v2 v2.17.1 => C:\Users\Developer\go\pkg\mod
